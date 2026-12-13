@@ -51,6 +51,14 @@ module ChefConfig
       'item_notes' => order['item_notes'] || {}
     }
   end
+
+  # 朝ごはんの型。未設定なら nil（朝ごはん無しで献立を作る）。
+  def breakfast_settings
+    breakfast = load['breakfast']
+    return nil unless breakfast
+
+    %w[days proteins vegetables weekly_ingredients].to_h { |k| [k, Array(breakfast[k])] }
+  end
 end
 
 if __FILE__ == $PROGRAM_NAME

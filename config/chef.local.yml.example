@@ -40,3 +40,41 @@ order:
   # 品目ごとの指定（品目名の一部が一致すれば適用。検索語と判定に使う）
   item_notes:
     たけのこ: 水煮（下ごしらえ済み）を選ぶ
+
+# 朝ごはん（月〜金）の型。/chef plan が夕飯と一緒に組み立て、材料は買い物リストに入る。
+# 消すと朝ごはん無しになる。
+# proteins / vegetables は毎週2種ずつ順番に選び、月〜木に交互で2回ずつ。金曜は余り物。
+breakfast:
+  # 月〜金の順に5日分
+  days:
+    - { staple: パン, fruit: バナナ }
+    - { staple: パン, fruit: バナナ }
+    - { staple: ご飯（ゆかり）, fruit: りんご }
+    - { staple: パン, fruit: バナナ }
+    - { staple: ご飯（お茶漬け）, fruit: りんご }
+  proteins:
+    - name: ウインナー
+      ingredients: [{ name: ウインナー, category: 肉魚 }]
+    - name: ベーコン
+      ingredients: [{ name: ベーコン, category: 肉魚 }]
+    - name: ちくわ（チーズ焼き・青のりマヨドレ）
+      ingredients:
+        - { name: ちくわ, category: その他 }
+        - { name: スライスチーズ, category: その他 }
+        - { name: 青のり, category: 調味料 }
+        - { name: マヨドレ, category: 調味料 }
+  vegetables:
+    - name: ブロッコリー
+      ingredients: [{ name: 冷凍ブロッコリー, category: 野菜 }]
+    - name: 人参スティック
+      ingredients: [{ name: にんじん, amount: 2本, category: 野菜 }]
+    - name: サラダ
+      ingredients: [{ name: カット野菜, category: 野菜 }]
+  # 組み合わせに関係なく毎週買うもの
+  weekly_ingredients:
+    - { name: 超熟 山型 6枚切り, amount: 1袋, category: その他 }
+    - { name: レーズンバターロール, amount: 1袋, category: その他 }
+    - { name: バナナ, amount: 1袋, category: その他 }
+    - { name: りんご, amount: 1個, category: その他 }
+    - { name: ゆかり, category: 調味料 }
+    - { name: お茶漬けの素, category: 調味料 }

@@ -47,12 +47,21 @@ def aggregate(recipes)
   cats = CATEGORY_ORDER.select { |c| bucket.key?(c) } + bucket.keys.reject { |c| CATEGORY_ORDER.include?(c) }
   cats.each do |cat|
     items = bucket[cat].sort.map do |name, entry|
-      amt = entry[:amounts].reject(&:empty?).join(' + ')
+      # 量の無い分も、量のある分と混ざるなら「適量」で残す（消すと買い足りなくなる）
+      amounts = entry[:amounts]
+      amt = amounts.all?(&:empty?) ? '' : amounts.map { |a| a.empty? ? '適量' : a }.join(' + ')
       { 'name' => name, 'amount' => amt, 'dishes' => entry[:dishes] }
     end
     out[cat] = items
   end
   out
+end
+
+# 朝ごはんの材料（plan_json の breakfast.ingredients）を、夕飯と一緒に集計できる形にする。
+# 朝ごはんが入っていない献立なら空配列。
+def breakfast_recipes(plan)
+  ingredients = (plan['breakfast'] || {})['ingredients'] || []
+  ingredients.empty? ? [] : [{ 'name' => '朝ごはん', 'ingredients' => ingredients }]
 end
 
 # aggregate の結果に好みを反映する。NEVER_BUY は除外し、常備品には pantry: true、
@@ -105,6 +114,7 @@ def cmd_build(args)
         next
       end
     end
+    recipes.concat(breakfast_recipes(plan))
     settings = ChefConfig.order_settings
     cats = apply_preferences(
       aggregate(recipes),
