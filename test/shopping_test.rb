@@ -62,6 +62,13 @@ class ShoppingTest < Minitest::Test
     assert_equal %w[焼きうどん 朝ごはん], carrot['dishes']
   end
 
+  def test_blank_amount_is_kept_only_when_mixed_with_a_known_amount
+    recipe = ->(amount) { { 'name' => '料理', 'ingredients' => [{ 'name' => 'にんじん', 'amount' => amount, 'category' => '野菜' }] } }
+
+    assert_equal '適量 + 2本', item(aggregate([recipe.(''), recipe.('2本')]), 'にんじん')['amount']
+    assert_equal '', item(aggregate([recipe.(''), recipe.('')]), 'にんじん')['amount']
+  end
+
   def test_plan_without_breakfast_adds_nothing
     assert_empty breakfast_recipes({ 'days' => [] })
   end

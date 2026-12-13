@@ -71,8 +71,8 @@ def main
   opts = {}
   parser = OptionParser.new
   parser.on('--week-start STR') { |v| opts[:week_start] = v }
-  parser.on('--proteins LIST', Array) { |v| opts[:proteins] = v }
-  parser.on('--vegetables LIST', Array) { |v| opts[:vegetables] = v }
+  parser.on('--proteins LIST', Array) { |v| opts[:proteins] = v.map(&:strip) }
+  parser.on('--vegetables LIST', Array) { |v| opts[:vegetables] = v.map(&:strip) }
   unless sub == 'build'
     warn 'usage: breakfast.rb build --week-start YYYY-MM-DD [--proteins A,B] [--vegetables A,B]'
     exit 1

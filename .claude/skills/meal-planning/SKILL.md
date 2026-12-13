@@ -34,6 +34,7 @@ description: 来週の献立を提案・確定する（/chef plan, /chef plan ap
    - 型（主食・くだものの曜日、タンパク質と野菜の候補、毎週買うもの）は `config/chef.local.yml` の `breakfast` にある。タンパク質と野菜は毎週2種ずつ自動で選ばれ、月〜木に2回ずつ、金曜は余り物
    - `null` が返ったら型が未設定。朝ごはん無しで進める
    - 変えたいと言われたら、型にある名前で選び直す: `--proteins "ウインナー,ベーコン"` / `--vegetables "サラダ,ブロッコリー"`（各2種まで）。表示だけ書き換えると買い物リストとずれるので、必ず作り直す
+   - `breakfast.rb` はアレルギーを見ないので、出てきた材料を `context` の `allergies`（`note` の OK 範囲も）に照らす。当たりそうなもの（例: 卵入りのパン）は外すか、誰が食べられないかを提示のときに必ず伝える
    - 型に無いものや、ずっと変えたいことは、`config/chef.local.yml` の `breakfast` を直してから作り直す
 5. 夕飯と朝ごはんを一緒に提示し、要望（自然言語）を受けて対話的に修正
 
@@ -101,12 +102,11 @@ draft を保存しておけば、後で `apply --week-start <YYYY-MM-DD>` で `-
      - 確定する献立が会話から一意に決まらない（`/chef plan` での提案がなく draft もない、など）、または対象週がはっきりしない
      - `apply` と一緒に献立の修正が来た（例: 「`/chef plan apply` 火曜は替えて」）→ 直した献立を見せて止まる。直した後の献立は、まだ OK をもらっていないため
      - 対象週がすでに applied（`ruby scripts/meal_plan.rb show --week-start <YYYY-MM-DD>` で確認）→ カレンダーに前回の予定が残っていて二重登録になるので、前回の予定を消してから登録し直すか聞く
-2. 続けて以下を順に実行:
+2. 続けて以下を順に実行（登録するのは夕飯だけ。朝ごはんはほぼ固定なので `plan_json` に残すだけで、カレンダーにも meal_log にも登録しない）:
    - **Googleカレンダー登録**: Google Calendar のイベント作成ツール（`create_event` など。MCP サーバー名は環境によって変わるので、ツール名ではなく機能で探す）が使えるなら、各日付の献立を「終日予定（all-day event）」として登録する。`allDay: true` にし、開始・終了は **UTC の0時**（例: 9/28 の予定なら `startTime: 2026-09-28T00:00:00Z` / `endTime: 2026-09-29T00:00:00Z`）で渡すこと。日本時間の0時（`+09:00`）で渡すと UTC に直されて**前日にずれる**。登録後、返ってきた `start.date` が狙った日付かを確認する。登録先カレンダーは `config/chef.local.yml` の `calendar_id`（`ruby scripts/config.rb calendar-id` で取得。未設定なら止まって、`primary` でいいかユーザーに聞く）。イベント名はその日の料理名（複数なら「主菜 + 副菜 + 汁物」のように連結）。MCPが未認証ならその旨を伝え、認証後に再実行するよう案内
    - **DB確定**:
      - 主経路（直接確定）: `ruby scripts/meal_plan.rb apply --json '<JSON>'`
        - meal_plans 行が無ければ作成し、applied に昇格 + 各日を meal_log に記録する
-     - 朝ごはんは `plan_json` に残るだけで、カレンダーにも meal_log にも登録しない（ほぼ固定なので）
      - 副経路（draft 確定）: `ruby scripts/meal_plan.rb apply --week-start <YYYY-MM-DD>`
 3. 結果をユーザーに報告（カレンダー登録件数、meal_log 記録件数）
 
