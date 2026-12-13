@@ -7,7 +7,7 @@ description: 来週の献立を提案・確定する（/chef plan, /chef plan ap
 
 ## `/chef plan`
 
-来週（翌週月曜〜金曜 5日分、dinner のみ）の献立を提案する。
+来週（翌週月曜〜金曜 5日分）の夕飯と朝ごはんの献立を提案する。
 
 ### 提案フロー
 
@@ -30,7 +30,12 @@ description: 来週の献立を提案・確定する（/chef plan, /chef plan ap
    - **`weekly_pattern_hint`** を反映（金曜は凝ったもの可、平日は時短など）
    - 各日に主菜＋副菜（必要なら汁物）の組み合わせを選ぶ
 3. 候補が薄い場合（レシピ数不足）はその旨を率直に伝え、`/chef study` で追加するか提案する
-4. ユーザーに提示し、要望（自然言語）を受けて対話的に修正
+4. 朝ごはんを組み立てる: `ruby scripts/breakfast.rb build --week-start <week_start>`
+   - 型（主食・くだものの曜日、タンパク質と野菜の候補、毎週買うもの）は `config/chef.local.yml` の `breakfast` にある。タンパク質と野菜は毎週2種ずつ自動で選ばれ、月〜木に2回ずつ、金曜は余り物
+   - `null` が返ったら型が未設定。朝ごはん無しで進める
+   - 変えたいと言われたら、型にある名前で選び直す: `--proteins "ウインナー,ベーコン"` / `--vegetables "サラダ,ブロッコリー"`（各2種まで）。表示だけ書き換えると買い物リストとずれるので、必ず作り直す
+   - 型に無いものや、ずっと変えたいことは、`config/chef.local.yml` の `breakfast` を直してから作り直す
+5. 夕飯と朝ごはんを一緒に提示し、要望（自然言語）を受けて対話的に修正
 
 ### 提示フォーマット例
 
@@ -42,6 +47,13 @@ description: 来週の献立を提案・確定する（/chef plan, /chef plan ap
 水: 鶏南蛮うどん + 小鉢
 木: ハンバーグ + サラダ
 金: 豚の生姜焼き + キャベツ千切り
+
+朝ごはん:
+月: パン / ウインナー / ブロッコリー / バナナ
+火: パン / ベーコン / 人参スティック / バナナ
+水: ご飯（ゆかり） / ウインナー / ブロッコリー / りんご
+木: パン / ベーコン / 人参スティック / バナナ
+金: ご飯（お茶漬け） / 余り物 / りんご
 
 要望ある？（時短にしたい、別の魚がいい、など何でも）
 ```
@@ -60,9 +72,12 @@ description: 来週の献立を提案・確定する（/chef plan, /chef plan ap
     {"date": "2026-05-19", "label": "火", "recipe_ids": [22, 5]},
     ...
   ],
+  "breakfast": { "days": [...], "ingredients": [...] },
   "notes": "金曜は少し凝ったもの"
 }
 ```
+
+`breakfast` には `breakfast.rb build` の出力をそのまま入れる（`null` なら省く）。`ingredients` が `/chef order` の買い物リストに合流する。
 
 `recipe_ids` は `context` の `candidates` から拾った id を使う（ユーザーが新規レシピを指定した場合は先に `/chef study` で登録）。
 
@@ -91,6 +106,7 @@ draft を保存しておけば、後で `apply --week-start <YYYY-MM-DD>` で `-
    - **DB確定**:
      - 主経路（直接確定）: `ruby scripts/meal_plan.rb apply --json '<JSON>'`
        - meal_plans 行が無ければ作成し、applied に昇格 + 各日を meal_log に記録する
+     - 朝ごはんは `plan_json` に残るだけで、カレンダーにも meal_log にも登録しない（ほぼ固定なので）
      - 副経路（draft 確定）: `ruby scripts/meal_plan.rb apply --week-start <YYYY-MM-DD>`
 3. 結果をユーザーに報告（カレンダー登録件数、meal_log 記録件数）
 

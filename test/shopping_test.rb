@@ -52,4 +52,17 @@ class ShoppingTest < Minitest::Test
 
     refute original['調味料'].first.key?('pantry')
   end
+
+  def test_breakfast_ingredients_join_the_same_item_from_dinner
+    dinner = [{ 'name' => '焼きうどん', 'ingredients' => [{ 'name' => 'にんじん', 'amount' => '1本', 'category' => '野菜' }] }]
+    plan = { 'breakfast' => { 'ingredients' => [{ 'name' => 'にんじん', 'amount' => '2本', 'category' => '野菜' }] } }
+    carrot = item(aggregate(dinner + breakfast_recipes(plan)), 'にんじん')
+
+    assert_equal '1本 + 2本', carrot['amount']
+    assert_equal %w[焼きうどん 朝ごはん], carrot['dishes']
+  end
+
+  def test_plan_without_breakfast_adds_nothing
+    assert_empty breakfast_recipes({ 'days' => [] })
+  end
 end
